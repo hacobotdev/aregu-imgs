@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-07T06:37:45.473Z",
+  "generado_en": "2026-12-07T07:01:00.113Z",
   "tenant": {
     "id": 2,
     "nombre": "Negocio Demo",
@@ -22,7 +22,8 @@
       }
     ],
     "timezone": "America/Mexico_City",
-    "logo": ""
+    "logo": null,
+    "logo_thumb": null
   },
   "productos": [
     {

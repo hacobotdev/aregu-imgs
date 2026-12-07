@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-07T06:37:45.472Z",
+  "generado_en": "2026-12-07T07:01:00.109Z",
   "tenants": [
     {
       "id": 1,
@@ -21,7 +21,8 @@
         }
       ],
       "timezone": "America/Hermosillo",
-      "logo": "https://pub-ee82bf756dd0460fad3d4ddb47da64c8.r2.dev/t/demo/logos/dcdfe6120a0f9e1b11e3442a9d3473d12cdb4469c5f07b82264815e9aa0e5d2d.png"
+      "logo": "t/demo/logos/dcdfe6120a0f9e1b11e3442a9d3473d12cdb4469c5f07b82264815e9aa0e5d2d.png",
+      "logo_thumb": "t/demo/logos/dcdfe6120a0f9e1b11e3442a9d3473d12cdb4469c5f07b82264815e9aa0e5d2d_thumb.jpg"
     },
     {
       "id": 2,
@@ -45,7 +46,8 @@
         }
       ],
       "timezone": "America/Mexico_City",
-      "logo": ""
+      "logo": null,
+      "logo_thumb": null
     },
     {
       "id": 3,
@@ -66,7 +68,8 @@
         }
       ],
       "timezone": "America/Mexico_City",
-      "logo": ""
+      "logo": null,
+      "logo_thumb": null
     }
   ]
 }
