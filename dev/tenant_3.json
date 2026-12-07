@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-11-20T17:11:48.822Z",
+  "generado_en": "2026-12-07T06:37:45.473Z",
   "tenant": {
     "id": 3,
     "nombre": "Dogos Prueba",
@@ -18,7 +18,8 @@
         "apertura": "09:00"
       }
     ],
-    "timezone": "America/Mexico_City"
+    "timezone": "America/Mexico_City",
+    "logo": ""
   },
   "productos": [
     {

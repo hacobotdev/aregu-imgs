@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-07T06:35:06.690Z",
+  "generado_en": "2026-12-07T06:37:45.473Z",
   "tenant": {
     "id": 1,
     "nombre": "Negocio Demo",
@@ -19,7 +19,8 @@
         "apertura": "09:00"
       }
     ],
-    "timezone": "America/Hermosillo"
+    "timezone": "America/Hermosillo",
+    "logo": "https://pub-ee82bf756dd0460fad3d4ddb47da64c8.r2.dev/t/demo/logos/dcdfe6120a0f9e1b11e3442a9d3473d12cdb4469c5f07b82264815e9aa0e5d2d.png"
   },
   "productos": [
     {
