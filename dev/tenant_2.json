@@ -1,9 +1,9 @@
 {
-  "generado_en": "2026-12-08T05:44:30.460Z",
+  "generado_en": "2026-12-08T05:47:21.999Z",
   "tenant": {
     "id": 2,
     "nombre": "Negocio Test",
-    "descripcion": "efgdfgdfgasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdf",
+    "descripcion": "Este es el segundo negocio de prueba, los productos con copiados",
     "latitud": 29.155642,
     "longitud": -110.982857,
     "horarios": [

@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-07T07:01:00.114Z",
+  "generado_en": "2026-12-08T05:47:22.000Z",
   "tenant": {
     "id": 3,
     "nombre": "Dogos Prueba",
@@ -19,8 +19,8 @@
       }
     ],
     "timezone": "America/Mexico_City",
-    "logo": null,
-    "logo_thumb": null
+    "logo": "t/3/logos/b2e3fe41e9b96d6a186035a45e0a950457214ce828167e0f91aedd818cdfba8d.png",
+    "logo_thumb": "t/3/logos/b2e3fe41e9b96d6a186035a45e0a950457214ce828167e0f91aedd818cdfba8d_thumb.png"
   },
   "productos": [
     {

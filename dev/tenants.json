@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-08T05:44:30.457Z",
+  "generado_en": "2026-12-08T05:47:21.996Z",
   "tenants": [
     {
       "id": 1,
@@ -27,7 +27,7 @@
     {
       "id": 2,
       "nombre": "Negocio Test",
-      "descripcion": "efgdfgdfgasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdf",
+      "descripcion": "Este es el segundo negocio de prueba, los productos con copiados",
       "latitud": 29.155642,
       "longitud": -110.982857,
       "horarios": [
@@ -68,8 +68,8 @@
         }
       ],
       "timezone": "America/Mexico_City",
-      "logo": null,
-      "logo_thumb": null
+      "logo": "t/3/logos/b2e3fe41e9b96d6a186035a45e0a950457214ce828167e0f91aedd818cdfba8d.png",
+      "logo_thumb": "t/3/logos/b2e3fe41e9b96d6a186035a45e0a950457214ce828167e0f91aedd818cdfba8d_thumb.png"
     }
   ]
 }
