@@ -5,7 +5,13 @@ de los catálogos JSON que consume el portal público.
 
 ## Estructura
 
-- `{stage}/t/{tenant_id}/productos/...` — imágenes y thumbs de los productos (los baja `sync.js`).
+- `{stage}/t/{tenant}/productos/...` — imágenes y thumbs de los productos (los baja `sync.js`).
+- `{stage}/t/{tenant}/logos/...` — logo y thumb de cada negocio (los baja `sync.js`).
+  El thumb de un logo es `<hash>_thumb.png` (así conserva la transparencia); los
+  logos subidos antes de ese cambio tienen `<hash>_thumb.jpg` y el script los
+  respeta si ya están en disco.
+  El segmento `{tenant}` es el que trae la propia URL de R2 (el id del tenant, o el
+  slug cuando se subió antes de existir el tenant).
 - `{stage}/tenants.json` — tenants publicados (ficha pública).
 - `{stage}/tenant_{id}.json` — ficha + catálogo completo de ese tenant.
 
@@ -36,7 +42,7 @@ Orden de la corrida:
 
 1. `git pull` (se omite con `--no-git` / `--dry-run`).
 2. Catálogo a memoria: `GET /api/publico/tenants` + `/tenants/:id`.
-3. Imágenes: `GET /api/publico/productos`, solo las que faltan en disco.
+3. Imágenes: `GET /api/publico/productos`, y los logos de `/tenants`, solo los que faltan en disco.
 4. JSON: `tenants.json` y `tenant_{id}.json`, solo los que cambiaron.
 5. `git add {stage}` → un solo commit → push.
 6. Purga en jsDelivr los JSON publicados.
@@ -63,6 +69,7 @@ Comportamiento:
 - `tenants.json`: `{ generado_en, tenants: [...] }` con los tenants activos y `publicar_habilitado = true`.
 - `tenant_{id}.json`: `{ generado_en, tenant, productos, categorias, modificadores, modificadores_opciones, productos_modificadores, descuentos, descuentos_productos }`.
 - `productos.imagen` / `productos.imagen_thumb` quedan como **ruta relativa al repo** (`t/1/productos/foto.jpg`); el portal les antepone la URL base del repo. Las imágenes en base64 se omiten (`null`) y se avisan en el resumen.
+- `tenants.logo` / `tenants.logo_thumb` (también dentro de `tenant` en `tenant_{id}.json`) salen de `config->'logo_url'` y quedan igual: ruta relativa al repo (`t/demo/logos/<hash>.png` y `t/demo/logos/<hash>_thumb.png`). El thumb es PNG para conservar la transparencia; si el logo es viejo y su thumb ya estaba en el repo como `_thumb.jpg`, se publica esa ruta. Un logo en base64 se omite (`null`).
 - Si un tenant deja de estar publicado, su `tenant_{id}.json` se elimina.
 - Si la API falla (401/403/503/red) en las fases 2 o 3, el script **aborta antes de escribir nada**; el repo queda como estaba.
 - Una imagen cuyo `url` no empieza con `URL_PREFIX_TO_STRIP` no se puede mapear a una ruta del repo: se avisa y en el JSON queda como URL absoluta.

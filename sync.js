@@ -9,7 +9,8 @@ import dotenv from 'dotenv';
 // Hace las dos cosas que este repo publica en GitHub/jsDelivr, en una corrida:
 //
 //   1. Imágenes: baja las fotos y thumbs que lista GET /api/publico/productos
-//      y las deja en {STAGE}/t/{tenant_id}/productos/...   (antes sync.js)
+//      y los logos (con su thumb) de cada tenant publicado, y los deja en
+//      {STAGE}/t/{tenant}/productos/... y {STAGE}/t/{tenant}/logos/...
 //   2. Catálogo: baja GET /api/publico/tenants y /tenants/:id y deja
 //      {STAGE}/tenants.json + {STAGE}/tenant_{id}.json
 //      (antes sync-catalogo.js)
@@ -116,11 +117,40 @@ async function apiGet(url) {
   throw ultimoError;
 }
 
-/** Ruta del thumb a partir de la ruta/URL del original. */
-function rutaThumb(original) {
-  const ext = path.extname(original);
-  if (!ext) return original + '_thumb';
-  return original.slice(0, -ext.length) + '_thumb' + ext;
+/** Extensiones del thumb por tipo, en orden de preferencia. */
+const EXTS_THUMB = { productos: ['jpg'], logos: ['png', 'jpg'] };
+
+function extsThumb(tipo) {
+  return EXTS_THUMB[tipo] || EXTS_THUMB.productos;
+}
+
+/**
+ * Ruta/URL del thumb a partir de la del original: mismo nombre + `_thumb.<ext>`.
+ *
+ * La extensión NO se hereda del original: el thumb es JPEG en productos y PNG en
+ * logos (para conservar la transparencia), igual que lo escribe el API.
+ */
+function rutaThumb(original, ext) {
+  const extOriginal = path.extname(original);
+  return extOriginal
+    ? `${original.slice(0, -extOriginal.length)}_thumb.${ext}`
+    : `${original}_thumb.${ext}`;
+}
+
+/**
+ * Thumb de una ruta del repo, como ruta relativa.
+ *
+ * Manda el archivo que ya está en disco: los logos subidos antes de que el thumb
+ * fuera PNG tienen un `_thumb.jpg` y no se deben perder. Si no hay ninguno
+ * todavía, se usa la extensión preferida del tipo, que es la que escribe el API.
+ */
+function thumbDeRuta(relativa, tipo) {
+  const exts = extsThumb(tipo);
+  for (const ext of exts) {
+    const ruta = rutaThumb(relativa, ext);
+    if (fs.existsSync(path.join(OUT_DIR, ruta))) return ruta;
+  }
+  return rutaThumb(relativa, exts[0]);
 }
 
 /**
@@ -134,24 +164,34 @@ function rutaRelativa(url) {
 }
 
 /**
- * Convierte productos.imagen en algo que sirva a un portal público.
+ * Convierte productos.imagen / config.logo_url en algo que sirva a un portal público.
  *
- * - URL de R2/imgs → ruta relativa al repo (`t/1/productos/foo.jpg`), que es
- *   donde este script deja las imágenes.
+ * - URL de R2/imgs → ruta relativa al repo (`t/1/productos/foo.jpg`, `t/1/logos/bar.png`),
+ *   que es donde este script deja las imágenes.
  * - URL que no coincide con URL_PREFIX_TO_STRIP → se deja absoluta tal cual.
  * - base64 (fila sin migrar) → null: no cabe en un JSON público.
+ *
+ * `tipo` (`productos` | `logos`) decide la extensión del thumb.
  */
-function normalizarImagen(imagen) {
+function normalizarImagen(imagen, tipo = 'productos') {
   if (!imagen) return { imagen: null, imagen_thumb: null };
   if (imagen.startsWith('data:')) return { imagen: null, imagen_thumb: null, base64: true };
 
   const sinPrefijo = URL_PREFIX ? imagen.replace(URL_PREFIX, '') : imagen;
 
   if (/^https?:\/\//i.test(sinPrefijo))
-    return { imagen: sinPrefijo, imagen_thumb: rutaThumb(sinPrefijo) };
+    return { imagen: sinPrefijo, imagen_thumb: rutaThumb(sinPrefijo, extsThumb(tipo)[0]) };
 
   const relativa = sinPrefijo.replace(/^\/+/, '');
-  return { imagen: relativa, imagen_thumb: rutaThumb(relativa) };
+  return { imagen: relativa, imagen_thumb: thumbDeRuta(relativa, tipo) };
+}
+
+/** `normalizarImagen` + los contadores que resume el final de la corrida. */
+function normalizarImagenContada(imagen, tipo = 'productos') {
+  const img = normalizarImagen(imagen, tipo);
+  if (img.base64) base64Omitidos++;
+  if (img.imagen && /^https?:\/\//i.test(img.imagen)) imagenesAbsolutas++;
+  return img;
 }
 
 /** true si el archivo ya tiene el mismo contenido (ignorando `generado_en`). */
@@ -183,12 +223,12 @@ function escribirSiCambio(archivo, payload) {
 
 // ── Armado del catálogo ───────────────────────────────────────────────────────
 
-let base64Omitidos = 0;        // productos con imagen base64 → null en el JSON
-let imagenesAbsolutas = 0;     // productos cuya imagen quedó como URL absoluta
+let base64Omitidos = 0;        // imágenes (producto o logo) base64 → null en el JSON
+let imagenesAbsolutas = 0;     // imágenes que quedaron como URL absoluta
 let imagenesSinUrl = 0;        // productos sin `url` en /api/publico/productos
-let imagenesFueraDePrefijo = 0;// imágenes que no se pudieron descargar al repo
-let imagenesDescargadas = 0;   // archivos (foto o thumb) nuevos en disco
-let fallosDescarga = 0;        // fotos/thumbs que la descarga no pudo traer
+let imagenesFueraDePrefijo = 0;// imágenes y logos que no se pudieron descargar al repo
+let imagenesDescargadas = 0;   // archivos (imagen o thumb) nuevos en disco
+let fallosDescarga = 0;        // imágenes/thumbs que la descarga no pudo traer
 
 /**
  * Arma el catálogo de un tenant a partir de la respuesta de /tenants/:id.
@@ -201,9 +241,7 @@ let fallosDescarga = 0;        // fotos/thumbs que la descarga no pudo traer
  */
 function construirCatalogo(detalle) {
   let productos = (detalle.productos || []).map(producto => {
-    const img = normalizarImagen(producto.imagen);
-    if (img.base64) base64Omitidos++;
-    if (img.imagen && /^https?:\/\//i.test(img.imagen)) imagenesAbsolutas++;
+    const img = normalizarImagenContada(producto.imagen);
     return { ...producto, imagen: img.imagen, imagen_thumb: img.imagen_thumb };
   });
   let categorias = detalle.categorias || [];
@@ -366,9 +404,16 @@ async function armarPendientes() {
   tenants.sort((a, b) => a.id - b.id);
   console.log(`🏪 ${tenants.length} tenant(s) publicados.`);
 
-  const pendientes = [{ archivo: GENERAL_FILE, etiqueta: 'tenants.json', payload: { tenants } }];
+  // `logo` llega como URL del bucket: en el JSON va como ruta del repo y con su
+  // thumb, igual que `productos.imagen` (el portal le antepone la base del CDN).
+  const publicos = tenants.map(tenant => {
+    const logo = normalizarImagenContada(tenant.logo, 'logos');
+    return { ...tenant, logo: logo.imagen, logo_thumb: logo.imagen_thumb };
+  });
 
-  for (const tenant of tenants) {
+  const pendientes = [{ archivo: GENERAL_FILE, etiqueta: 'tenants.json', payload: { tenants: publicos } }];
+
+  for (const tenant of publicos) {
     const etiqueta = `tenant_${tenant.id}.json`;
     console.log(`  📥 ${etiqueta} (${tenant.nombre || 'sin nombre'})...`);
     const detalle = await apiGet(`${API_BASE}/tenants/${tenant.id}`);
@@ -400,16 +445,70 @@ async function descargarArchivo(url, destino) {
 }
 
 /**
- * Baja las fotos y thumbs que lista GET /api/publico/productos.
+ * Baja una imagen del bucket y su thumb, si todavía no están en disco.
  *
- * - Solo pide los archivos que faltan en disco (el nombre lleva el hash, así
- *   que una foto nueva es un archivo nuevo).
- * - Un thumb ausente en R2 no es fatal: se avisa y el portal cae a la foto
- *   completa (ver `imagenes.js`).
- * - Una URL que no empieza con URL_PREFIX_TO_STRIP no se puede mapear a una
- *   ruta del repo: se avisa y se deja para el JSON como URL absoluta.
+ * - El nombre lleva el hash, así que una imagen nueva es un archivo nuevo:
+ *   `existsSync` basta para saber qué falta.
+ * - Un thumb ausente en R2 no es fatal: se avisa y el portal cae a la imagen
+ *   completa (ver `imagenes.js`). Se prueban todas las extensiones del tipo
+ *   porque un logo nuevo solo tiene `.png` y uno viejo solo `.jpg`.
  */
-async function sincronizarImagenes() {
+async function sincronizarImagen(originalUrl, tipo = 'productos') {
+  const destinoOriginal = path.join(OUT_DIR, rutaRelativa(originalUrl));
+  const urlsThumb = extsThumb(tipo).map(ext => rutaThumb(originalUrl, ext));
+
+  const faltaOriginal = !fs.existsSync(destinoOriginal);
+  const faltaThumb = !urlsThumb.some(url => fs.existsSync(path.join(OUT_DIR, rutaRelativa(url))));
+
+  if (!faltaOriginal && !faltaThumb) return;
+
+  if (faltaOriginal) {
+    if (DRY_RUN) {
+      console.log(`🔍 Descargaría original: ${originalUrl}`);
+    } else {
+      console.log(`⬇️  Original: ${originalUrl}`);
+      try {
+        await descargarArchivo(originalUrl, destinoOriginal);
+        imagenesDescargadas++;
+      } catch (error) {
+        fallosDescarga++;
+        console.error(`❌ No se pudo descargar ${originalUrl}: ${error.message}`);
+      }
+    }
+  }
+
+  if (!faltaThumb) return;
+
+  if (DRY_RUN) {
+    console.log(`🔍 Descargaría thumb: ${urlsThumb.join(' → ')}`);
+    return;
+  }
+
+  let ultimoError = '';
+
+  for (const urlThumb of urlsThumb) {
+    console.log(`⬇️  Thumb: ${urlThumb}`);
+    try {
+      await descargarArchivo(urlThumb, path.join(OUT_DIR, rutaRelativa(urlThumb)));
+      imagenesDescargadas++;
+      return;
+    } catch (error) {
+      ultimoError = error.message;
+    }
+  }
+
+  fallosDescarga++;
+  console.warn(`⚠️  Sin thumb (¿no existe en R2?): ${urlsThumb.join(' | ')} (${ultimoError})`);
+}
+
+/**
+ * Baja las fotos y thumbs que lista GET /api/publico/productos y los logos
+ * (con su thumb) de los tenants publicados.
+ *
+ * Una URL que no empieza con URL_PREFIX_TO_STRIP no se puede mapear a una ruta
+ * del repo: se avisa y se deja para el JSON como URL absoluta.
+ */
+async function sincronizarImagenes(tenants) {
   console.log(`📡 Consultando ${API_PRODUCTOS} ...`);
   const data = await apiGet(API_PRODUCTOS);
   const productos = Array.isArray(data.productos) ? data.productos : [];
@@ -430,44 +529,22 @@ async function sincronizarImagenes() {
       continue;
     }
 
-    const thumbUrl = rutaThumb(originalUrl);
-    const destinoOriginal = path.join(OUT_DIR, rutaRelativa(originalUrl));
-    const destinoThumb = path.join(OUT_DIR, rutaRelativa(thumbUrl));
+    await sincronizarImagen(originalUrl);
+  }
 
-    const faltaOriginal = !fs.existsSync(destinoOriginal);
-    const faltaThumb = !fs.existsSync(destinoThumb);
+  // Logos: la URL es la de config->'logo_url' (campo `logo` de /tenants) y el
+  // archivo ya vive en t/{tenant}/logos/ del bucket.
+  const conLogo = tenants.filter(t => t.logo);
+  console.log(`🏷️  ${conLogo.length} logo(s) por sincronizar.`);
 
-    if (!faltaOriginal && !faltaThumb) continue;
-
-    if (faltaOriginal) {
-      if (DRY_RUN) {
-        console.log(`🔍 Descargaría original: ${originalUrl}`);
-      } else {
-        console.log(`⬇️  Original: ${originalUrl}`);
-        try {
-          await descargarArchivo(originalUrl, destinoOriginal);
-          imagenesDescargadas++;
-        } catch (error) {
-          fallosDescarga++;
-          console.error(`❌ No se pudo descargar ${originalUrl}: ${error.message}`);
-        }
-      }
+  for (const { logo } of conLogo) {
+    if (typeof logo !== 'string' || !logo.startsWith(URL_PREFIX)) {
+      imagenesFueraDePrefijo++;
+      console.warn(`⚠️  Logo fuera de URL_PREFIX_TO_STRIP, no se descarga: ${String(logo).slice(0, 80)}`);
+      continue;
     }
 
-    if (faltaThumb) {
-      if (DRY_RUN) {
-        console.log(`🔍 Descargaría thumb: ${thumbUrl}`);
-      } else {
-        console.log(`⬇️  Thumb: ${thumbUrl}`);
-        try {
-          await descargarArchivo(thumbUrl, destinoThumb);
-          imagenesDescargadas++;
-        } catch (error) {
-          fallosDescarga++;
-          console.warn(`⚠️  Sin thumb (¿no existe en R2?): ${thumbUrl} (${error.message})`);
-        }
-      }
-    }
+    await sincronizarImagen(logo, 'logos');
   }
 }
 
@@ -488,8 +565,8 @@ async function run() {
 
   // Fase 2: imágenes. Van antes de escribir los JSON para que el catálogo
   // publicado nunca apunte a fotos que no están en el repo.
-  console.log('🖼️  3/4 Imágenes y thumbs...');
-  await sincronizarImagenes();
+  console.log('🖼️  3/4 Imágenes, logos y thumbs...');
+  await sincronizarImagenes(tenants);
 
   // Fase 3: JSON. Solo se reescribe lo que cambió, así el portal se sirve
   // estático y la API/BD casi no reciben carga.
