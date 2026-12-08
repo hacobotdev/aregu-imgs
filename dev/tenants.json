@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-07T07:01:00.109Z",
+  "generado_en": "2026-12-08T05:40:34.765Z",
   "tenants": [
     {
       "id": 1,
@@ -21,8 +21,8 @@
         }
       ],
       "timezone": "America/Hermosillo",
-      "logo": "t/demo/logos/dcdfe6120a0f9e1b11e3442a9d3473d12cdb4469c5f07b82264815e9aa0e5d2d.png",
-      "logo_thumb": "t/demo/logos/dcdfe6120a0f9e1b11e3442a9d3473d12cdb4469c5f07b82264815e9aa0e5d2d_thumb.jpg"
+      "logo": "t/1/logos/7774e497288ef8c25d6b7ebaedc37465277bcabe10071931e85a4dc0280a2654.png",
+      "logo_thumb": "t/1/logos/7774e497288ef8c25d6b7ebaedc37465277bcabe10071931e85a4dc0280a2654_thumb.png"
     },
     {
       "id": 2,
